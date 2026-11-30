@@ -5,8 +5,10 @@ Simulador interactivo en Python que emula la administración de procesos (PCB), 
 ## Información del Curso
 * **Materia:** Sistemas Operativos
 * **Institución:** Universidad Autónoma de Tamaulipas (UAT)
-* **Semestre:** [Pon aquí tu semestre, ej. Sexto Semestre / Otoño 2026]
-* **Profesor(es):** [Nombre de tu profesor]
+* **Semestre:** Sexto Semestre / Otoño 2026
+* **Profesor(es):** Muñoz Quintero Dante Adolfo
 
 ## Integrantes del Equipo
-* [Tu nombre completo y el de tus compañeros, si vas en equipo][cite: 2, 3, 6]
+* Baez Lopez Jose Guadalupe
+* Rafael Ricardez Reyes
+* Leija Rodriguez Fernando Emmanuel
