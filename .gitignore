@@ -1,0 +1,7 @@
+# Entorno virtual y caché de Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Configuración interna de PyCharm
+.idea/

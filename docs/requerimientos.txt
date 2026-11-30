@@ -1,0 +1,171 @@
+REQUERIMIENTOS DEL SIMULADOR DE GESTION DE PROCESOS
+
+Fuente: PDF de especificacion del proyecto integrador.
+Adaptacion acordada: implementar el simulador en Python.
+
+1. OBJETIVO
+Crear un simulador interactivo que represente la gestion de procesos de un
+sistema operativo y permita observar procesos, planificacion, recursos,
+comunicacion, sincronizacion y eventos.
+
+2. RECURSOS DEL SISTEMA
+- Simular 1 nucleo de CPU.
+- Simular 4 GB de memoria RAM.
+- Guardar la capacidad de RAM en bytes: 4294967296.
+- Mantener la capacidad de RAM en bytes en el modelo; las conversiones para
+  mostrar otras unidades se haran en otra parte del programa.
+- Representar la RAM con una barra compacta que distinga bloques ocupados y
+  libres, separando visualmente cada bloque contiguo. Mostrar el total usado,
+  disponible y su porcentaje; la conversion de bytes a MB es solo de presentacion.
+- Proveer una vista separada en forma de lista con cada bloque, su estado,
+  proceso asociado, tamano y rango de direcciones. Los valores exactos se
+  conservan en bytes; la longitud de la barra es aproximada.
+- Usar First Fit para asignar el primer bloque libre contiguo donde quepa el
+  proceso. Al liberar memoria, unir bloques libres contiguos.
+- Al iniciar, elegir un unico planificador de CPU para la ejecucion; la
+  seleccion se mantiene hasta cerrar y reiniciar el simulador.
+- Implementar SJF no apropiativo, eligiendo primero la rafaga restante mas corta.
+- Implementar prioridad apropiativa, donde prioridad 0 es la mas alta. Pausar
+  una rafaga al llegar un proceso y comparar prioridades antes de continuar.
+- Permitir programar la llegada de un proceso en cualquier algoritmo con un
+  retraso en milisegundos desde su creacion. Reservar su RAM privada al llegar;
+  si no existe un bloque contiguo suficiente, mantenerlo en espera y reintentar
+  automaticamente al liberar RAM, sin terminarlo por falta de espacio.
+  Si la memoria privada mas la region compartida supera la capacidad total,
+  terminar el proceso por error con un motivo especifico, registrar la solicitud
+  imposible y mostrar un caso demostrativo en el menu.
+  FCFS y SJF reanudan el proceso interrumpido antes de elegir otro, Round Robin
+  incorpora la llegada a la cola al terminar el turno, y prioridad compara las
+  prioridades para decidir la apropiacion.
+- Round Robin solicita un quantum positivo al inicio. Un proceso conserva su
+  memoria al ceder el CPU y la libera al terminar. En Round Robin, mostrar el
+  tiempo de CPU usado en el turno y el restante junto a los datos del bloque
+  activo en la representacion de RAM, no en una lista separada.
+- Verificar solicitudes de recursos y evitar asignaciones que excedan la
+  capacidad disponible.
+- Liberar los recursos de un proceso cuando termine.
+
+3. PROCESOS Y PCB
+Cada proceso debe tener un bloque de control (PCB) con:
+- PID unico.
+- Nombre.
+- Estado.
+- Prioridad.
+- Rafaga estimada de CPU en milisegundos.
+- Memoria solicitada en bytes.
+- Recursos asignados.
+- Fecha y hora de creacion.
+- Causa de terminacion, cuando corresponda.
+
+Estados requeridos:
+- Nuevo.
+- Listo.
+- Ejecutando.
+- Esperando.
+- Suspendido.
+- Terminado.
+
+Validar las transiciones entre estados. Las causas de terminacion deben
+contemplar: normal, error, interbloqueo y terminacion solicitada por el usuario.
+Al suspender, detener el proceso y conservar su bloque de RAM; al reanudar,
+devolverlo a la cola de listos. Al terminarlo manualmente, liberar sus recursos.
+- Suspender un proceso con llegada o admision de RAM pendiente pausa su ingreso;
+  reanudarlo intenta admitirlo de inmediato si hay RAM, y terminarlo lo elimina
+  de las colas pendientes.
+- Terminar normalmente al completar la rafaga de CPU y permitir terminacion
+  forzada por solicitud del usuario.
+- Al crear cada proceso, permitir configurar la posicion inicial relativa y el
+  tamano en bytes de un acceso automatico a memoria privada. Al ejecutar, validar
+  el rango completo contra el bloque asignado; si inicia en una posicion negativa
+  o excede sus limites, terminar por error y liberar recursos. El acceso simula
+  limites, no modifica RAM real.
+
+4. PLANIFICACION
+Implementar estos algoritmos:
+- FCFS (primero en llegar, primero en ser atendido).
+- SJF (trabajo mas corto primero).
+- Round Robin, con quantum configurable.
+- Planificacion por prioridad; prioridad 0 representa la prioridad mas alta.
+- Procesos con llegada futura participan en el algoritmo seleccionado cuando
+  vence el retraso configurado.
+
+5. COMUNICACION Y SINCRONIZACION
+- Proveer comunicacion mediante buzones FIFO en memoria del simulador,
+  independientes de la RAM simulada. Al crear un proceso, permitir programar
+  un mensaje de texto para un proceso ya creado, elegido por PID desde una lista
+  con PID, nombre y estado. El envio ocurre al alcanzar el tiempo de CPU
+  acumulado configurado; si el destinatario aun no puede ejecutarse, conserva
+  el mensaje en su buzon hasta el siguiente turno. Al iniciar ese turno, mostrar
+  y retirar los mensajes recibidos. Rechazar el envio si el destinatario ya
+  termino y registrar programacion, envio, rechazo y recepcion en el log.
+- Proveer un mecanismo de sincronizacion seguro para acceso concurrente.
+- Incluir una demostracion del problema productor-consumidor con un buffer
+  compartido y sincronizacion.
+- Incluir un caso demostrativo de accesos de memoria dentro y fuera de limites,
+  mostrando la terminacion por error y la liberacion de recursos.
+- Ejecutar casos demostrativos sobre la RAM principal solo despues de confirmar
+  la terminacion de procesos activos; registrar la limpieza y la ejecucion.
+- Permitir que cada proceso opte por usar una region compartida nueva o una
+  region compartida existente; nunca asociarlo a un bloque de memoria privada.
+- Reservar la region compartida una sola vez en RAM, identificarla por ID y
+  direccion, y usar un semaforo para controlar su acceso exclusivo.
+- Configurar un intervalo de uso en milisegundos de CPU del proceso, limitado
+  por su duracion. Si la region esta ocupada al inicio del intervalo, el proceso
+  pasa a Esperando hasta que se libere; el tiempo de espera no consume CPU.
+- Mostrar en el diagrama de RAM el PID y nombre del proceso que posee la region,
+  junto con el tiempo de uso transcurrido, el total previsto y el restante.
+
+6. REGISTRO DE EVENTOS
+Registrar eventos con marca de tiempo y datos del proceso, cuando apliquen.
+Incluir, como minimo, creacion, cambios de estado, despacho, asignacion y
+liberacion de recursos y terminacion con su causa.
+Guardar los eventos en orden en `logs/eventos.jsonl`, un archivo JSON Lines
+persistente con fecha y hora real y tiempo simulado. Registrar tambien
+busquedas del mapa de RAM, accesos de memoria permitidos o fallidos y errores
+de asignacion. Permitir consultar el historial desde la CLI.
+
+7. INTERFAZ DE USUARIO
+Crear una CLI interactiva que permita:
+- Crear procesos.
+- Agregar programas demostrativos usando la memoria contigua disponible, sin
+  solapar ni modificar bloques asignados a otros procesos.
+  Incluir muestras de envio y recepcion de mensajes, procesos asociados a una
+  region compartida, una solicitud de RAM imposible y accesos validos e
+  invalidos a la memoria privada.
+- Despues de cada terminacion, permitir ingresar otro proceso; validar sus datos
+  y memoria antes de agregarlo al final de la cola del algoritmo seleccionado.
+  Ingresar la memoria solicitada unicamente en MB y convertirla a bytes al crear
+  el PCB; se aceptan fracciones de MB que correspondan a bytes enteros.
+- Separar las acciones de la CLI: agregar un proceso sin ejecutarlo; ejecutar una
+  vez (un turno de Round Robin o un proceso de FCFS); o ejecutar todos los
+  procesos pendientes sin pausas entre turnos.
+- Listar procesos y sus estados.
+- Mostrar opcionalmente una lista compacta (PID, nombre y RAM solicitada) cuando
+  existan programas esperando su llegada o un bloque suficiente de RAM.
+- Suspender y reanudar procesos.
+- Terminar un proceso indicando la causa.
+- Consultar los recursos disponibles.
+- Consultar el registro de eventos.
+- Mostrar los mensajes de error en rojo cuando la terminal admita colores y
+  conservar el texto legible en terminales sin soporte de color.
+- Seleccionar o cambiar el algoritmo de planificacion y configurar el quantum
+  de Round Robin.
+
+8. ORGANIZACION PROPUESTA
+Mantener responsabilidades separadas en modulos de Python:
+- core/process.py: PCB, estados y terminacion.
+- core/resource.py: capacidad, solicitud y liberacion de recursos.
+- core/scheduler.py: cola de listos y algoritmos de planificacion.
+- core/simulator.py: conexion de componentes y coordinacion de operaciones,
+  como creacion de procesos, ejecucion de turnos y gestion de recursos.
+- ipc/channel.py: comunicacion entre procesos.
+- ipc/semaphore.py: sincronizacion.
+- core/event_log.py: registro persistente de eventos.
+- ui/cli.py: menus, entrada del usuario y presentacion de resultados.
+- examples/producto_consumidor.py: demostracion productor-consumidor.
+- main.py: punto de entrada.
+
+9. ALCANCE DE IMPLEMENTACION
+Construir y revisar el simulador en pasos pequenos. Antes de cada paso, explicar
+que requisito se implementara y que archivos se modificaran. No avanzar a otras
+partes sin indicacion del usuario.
